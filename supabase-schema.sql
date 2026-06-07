@@ -1,0 +1,43 @@
+-- ============================================
+-- FinTrack — Supabase SQL Setup
+-- Run this in: Supabase Dashboard → SQL Editor
+-- ============================================
+
+-- 1. Income table
+create table public.income (
+  id         uuid primary key default gen_random_uuid(),
+  user_id    uuid not null references auth.users(id) on delete cascade,
+  amount     numeric(12, 2) not null check (amount > 0),
+  source     text not null default 'Salary',
+  date       date not null,
+  created_at timestamptz default now()
+);
+
+-- 2. Expenses table
+create table public.expenses (
+  id         uuid primary key default gen_random_uuid(),
+  user_id    uuid not null references auth.users(id) on delete cascade,
+  amount     numeric(12, 2) not null check (amount > 0),
+  category   text not null,
+  note       text,
+  date       date not null,
+  created_at timestamptz default now()
+);
+
+-- 3. Row Level Security — users only see their own data
+alter table public.income  enable row level security;
+alter table public.expenses enable row level security;
+
+create policy "Users can manage own income"
+  on public.income for all
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+create policy "Users can manage own expenses"
+  on public.expenses for all
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+-- 4. Indexes for fast queries
+create index on public.income  (user_id, date desc);
+create index on public.expenses (user_id, date desc);
