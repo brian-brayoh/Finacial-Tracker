@@ -1,12 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { createClient } from "@/lib/supabase";
-import { useRouter } from "next/navigation";
 
 export default function LoginPage() {
-  const supabase = createClient();
-  const router = useRouter();
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -16,27 +12,32 @@ export default function LoginPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setError("");
-    setMessage("");
-    setLoading(true);
+    setError(""); setMessage(""); setLoading(true);
 
-    if (mode === "login") {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) {
-        setError(error.message);
-      } else {
-        router.push("/dashboard");
-        router.refresh();
-      }
-    } else {
-      const { error } = await supabase.auth.signUp({ email, password });
-      if (error) {
-        setError(error.message);
-      } else {
-        setMessage("Account created! Check your email to confirm, then log in.");
-      }
+    const endpoint = mode === "login" ? "/api/auth/login" : "/api/auth/signup";
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      setError(data.error || "Something went wrong");
+      setLoading(false);
+      return;
     }
-    setLoading(false);
+
+    if (mode === "signup" && !data.hasSession) {
+      setMessage(data.message || "Check your email to confirm your account.");
+      setMode("login");
+      setLoading(false);
+      return;
+    }
+
+    // Session is set server-side — hard navigate
+    window.location.replace("/dashboard");
   }
 
   return (
@@ -60,37 +61,16 @@ export default function LoginPage() {
         <div className="card">
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-gray-500">
-                Email
-              </label>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
-                required
-              />
+              <label className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-gray-500">Email</label>
+              <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" required />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-gray-500">
-                Password
-              </label>
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                required
-                minLength={6}
-              />
+              <label className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-gray-500">Password</label>
+              <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" required minLength={6} />
             </div>
 
-            {error && (
-              <p className="rounded-lg bg-danger-50 px-3 py-2 text-sm text-danger-600">{error}</p>
-            )}
-            {message && (
-              <p className="rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-600">{message}</p>
-            )}
+            {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>}
+            {message && <p className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-600">{message}</p>}
 
             <button type="submit" className="btn-primary w-full justify-center" disabled={loading}>
               {loading ? "Loading…" : mode === "login" ? "Sign in" : "Create account"}
@@ -99,19 +79,9 @@ export default function LoginPage() {
 
           <div className="mt-4 text-center text-sm text-gray-500">
             {mode === "login" ? (
-              <>
-                No account?{" "}
-                <button className="font-medium text-brand-500 hover:underline" onClick={() => setMode("signup")}>
-                  Sign up
-                </button>
-              </>
+              <>No account? <button className="font-medium text-brand-500 hover:underline" onClick={() => { setMode("signup"); setError(""); setMessage(""); }}>Sign up</button></>
             ) : (
-              <>
-                Already have an account?{" "}
-                <button className="font-medium text-brand-500 hover:underline" onClick={() => setMode("login")}>
-                  Sign in
-                </button>
-              </>
+              <>Already have an account? <button className="font-medium text-brand-500 hover:underline" onClick={() => { setMode("login"); setError(""); setMessage(""); }}>Sign in</button></>
             )}
           </div>
         </div>

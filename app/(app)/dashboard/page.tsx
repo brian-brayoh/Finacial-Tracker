@@ -1,13 +1,12 @@
-import { createServerComponentClient } from "@supabase/auth-helpers-nextjs";
-import { cookies } from "next/headers";
 import { Suspense } from "react";
 import { calcStats, fmt, formatDate, MONTHS, type Transaction } from "@/lib/supabase";
+import { createServerSupabase } from "@/lib/supabase-server";
 import MonthFilter from "@/components/MonthFilter";
 
 async function getData(month: string | undefined) {
-  const supabase = createServerComponentClient({ cookies });
+  const supabase = createServerSupabase();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { transactions: [] as Transaction[], months: [] as string[] };
+  if (!user) return { transactions: [] as Transaction[], months: [] as string[], all: [] as Transaction[] };
 
   const [{ data: income }, { data: expenses }] = await Promise.all([
     supabase.from("income").select("*").eq("user_id", user.id).order("date", { ascending: false }),
@@ -29,15 +28,10 @@ async function getData(month: string | undefined) {
   return { transactions: filtered.sort((a, b) => b.date.localeCompare(a.date)), months, all };
 }
 
-export default async function DashboardPage({
-  searchParams,
-}: {
-  searchParams: { month?: string };
-}) {
+export default async function DashboardPage({ searchParams }: { searchParams: { month?: string } }) {
   const { transactions, months, all } = await getData(searchParams.month);
   const stats = calcStats(transactions);
 
-  // Build bar chart data for last 6 months
   const allMonths = [...new Set((all ?? []).map((t) => t.date.slice(0, 7)))].sort().slice(-6);
   const barData = allMonths.map((m) => {
     const mtxs = (all ?? []).filter((t) => t.date.slice(0, 7) === m) as Transaction[];
@@ -46,20 +40,16 @@ export default async function DashboardPage({
     return { label: MONTHS[parseInt(mo) - 1], ...s };
   });
   const maxVal = Math.max(...barData.map((b) => Math.max(b.income, b.expense)), 1);
-
   const recent = transactions.slice(0, 6);
 
   return (
     <div>
       <div className="sticky top-0 z-10 flex items-center justify-between border-b border-gray-100 bg-white px-6 py-3.5">
         <h1 className="text-sm font-semibold text-gray-900">Dashboard</h1>
-        <Suspense>
-          <MonthFilter months={months} />
-        </Suspense>
+        <Suspense><MonthFilter months={months} /></Suspense>
       </div>
 
       <div className="p-6 space-y-6">
-        {/* Metric cards */}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div className="metric-card">
             <p className="text-xs font-medium uppercase tracking-wide text-gray-400">Income</p>
@@ -81,32 +71,19 @@ export default async function DashboardPage({
           </div>
         </div>
 
-        {/* Bar chart */}
         {barData.length > 0 && (
           <div className="card">
             <h2 className="mb-4 text-sm font-medium text-gray-700">Income vs Expenses</h2>
             <div className="mb-3 flex gap-4 text-xs text-gray-500">
-              <span className="flex items-center gap-1.5">
-                <span className="inline-block h-2.5 w-2.5 rounded-sm bg-brand-500"></span>Income
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="inline-block h-2.5 w-2.5 rounded-sm bg-danger-500"></span>Expenses
-              </span>
+              <span className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-2.5 rounded-sm bg-brand-500"></span>Income</span>
+              <span className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-2.5 rounded-sm bg-danger-500"></span>Expenses</span>
             </div>
             <div className="flex items-end gap-2" style={{ height: 120 }}>
               {barData.map((b) => (
                 <div key={b.label} className="flex flex-1 flex-col items-center gap-1">
                   <div className="flex w-full items-end gap-0.5" style={{ height: 100 }}>
-                    <div
-                      className="flex-1 rounded-t bg-brand-500 transition-all"
-                      style={{ height: `${Math.round((b.income / maxVal) * 100)}%`, minHeight: 4 }}
-                      title={fmt(b.income)}
-                    />
-                    <div
-                      className="flex-1 rounded-t bg-danger-500 transition-all"
-                      style={{ height: `${Math.round((b.expense / maxVal) * 100)}%`, minHeight: 4 }}
-                      title={fmt(b.expense)}
-                    />
+                    <div className="flex-1 rounded-t bg-brand-500 transition-all" style={{ height: `${Math.round((b.income / maxVal) * 100)}%`, minHeight: 4 }} title={fmt(b.income)} />
+                    <div className="flex-1 rounded-t bg-danger-500 transition-all" style={{ height: `${Math.round((b.expense / maxVal) * 100)}%`, minHeight: 4 }} title={fmt(b.expense)} />
                   </div>
                   <span className="text-[10px] text-gray-400">{b.label}</span>
                 </div>
@@ -115,7 +92,6 @@ export default async function DashboardPage({
           </div>
         )}
 
-        {/* Recent transactions */}
         <div className="card">
           <h2 className="mb-4 text-sm font-medium text-gray-700">Recent transactions</h2>
           {recent.length === 0 ? (
@@ -135,17 +111,9 @@ export default async function DashboardPage({
                 <tbody className="divide-y divide-gray-50">
                   {recent.map((t) => (
                     <tr key={t.id} className="hover:bg-gray-50">
-                      <td className="py-2.5">
-                        {t.type === "income"
-                          ? <span className="badge-income">↓ Income</span>
-                          : <span className="badge-expense">↑ Expense</span>}
-                      </td>
-                      <td className="py-2.5 text-gray-600">
-                        {t.type === "income" ? (t as any).source : (t as any).category}
-                      </td>
-                      <td className="py-2.5 text-gray-400 hidden sm:table-cell">
-                        {(t as any).note || "—"}
-                      </td>
+                      <td className="py-2.5">{t.type === "income" ? <span className="badge-income">↓ Income</span> : <span className="badge-expense">↑ Expense</span>}</td>
+                      <td className="py-2.5 text-gray-600">{t.type === "income" ? (t as any).source : (t as any).category}</td>
+                      <td className="py-2.5 text-gray-400 hidden sm:table-cell">{(t as any).note || "—"}</td>
                       <td className="py-2.5 text-gray-400 text-xs">{formatDate(t.date)}</td>
                       <td className={`py-2.5 text-right font-medium ${t.type === "income" ? "text-brand-500" : "text-danger-500"}`}>
                         {t.type === "income" ? "+" : "-"}{fmt(t.amount)}

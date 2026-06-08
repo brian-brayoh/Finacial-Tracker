@@ -1,6 +1,10 @@
-import { createClientComponentClient } from "@supabase/auth-helpers-nextjs";
+import { createBrowserClient } from "@supabase/ssr";
 
-export const createClient = () => createClientComponentClient();
+export const createClient = () =>
+  createBrowserClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+  );
 
 export type Income = {
   id: string;
@@ -27,7 +31,6 @@ export type Transaction =
 
 export const INCOME_SOURCES = ["Salary", "Freelance", "Business", "Investment", "Other"] as const;
 export const EXPENSE_CATEGORIES = ["Rent", "Food", "Transport", "Parents", "Utilities", "Personal"] as const;
-
 export const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"] as const;
 
 export function fmt(amount: number) {
@@ -35,12 +38,8 @@ export function fmt(amount: number) {
 }
 
 export function calcStats(transactions: Transaction[]) {
-  const income = transactions
-    .filter((t) => t.type === "income")
-    .reduce((s, t) => s + t.amount, 0);
-  const expense = transactions
-    .filter((t) => t.type === "expense")
-    .reduce((s, t) => s + t.amount, 0);
+  const income = transactions.filter((t) => t.type === "income").reduce((s, t) => s + t.amount, 0);
+  const expense = transactions.filter((t) => t.type === "expense").reduce((s, t) => s + t.amount, 0);
   const savings = income - expense;
   const rate = income > 0 ? Math.round((savings / income) * 100) : 0;
   return { income, expense, savings, rate };
