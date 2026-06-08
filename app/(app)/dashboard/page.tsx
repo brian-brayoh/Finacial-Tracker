@@ -19,7 +19,7 @@ async function getData(month: string | undefined) {
   ];
 
   const monthSet = new Set(all.map((t) => t.date.slice(0, 7)));
-  const months = [...monthSet].sort().reverse();
+  const months = Array.from(monthSet).sort().reverse();
 
   const filtered = month && month !== "all"
     ? all.filter((t) => t.date.slice(0, 7) === month)
@@ -32,7 +32,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: { 
   const { transactions, months, all } = await getData(searchParams.month);
   const stats = calcStats(transactions);
 
-  const allMonths = [...new Set((all ?? []).map((t) => t.date.slice(0, 7)))].sort().slice(-6);
+  const allMonths = Array.from(new Set((all ?? []).map((t) => t.date.slice(0, 7)))).sort().slice(-6);
   const barData = allMonths.map((m) => {
     const mtxs = (all ?? []).filter((t) => t.date.slice(0, 7) === m) as Transaction[];
     const s = calcStats(mtxs);

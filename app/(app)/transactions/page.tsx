@@ -20,7 +20,7 @@ async function getData(month: string | undefined) {
   ];
 
   const monthSet = new Set(all.map((t) => t.date.slice(0, 7)));
-  const months = [...monthSet].sort().reverse();
+  const months = Array.from(monthSet).sort().reverse();
   const filtered = month && month !== "all" ? all.filter((t) => t.date.slice(0, 7) === month) : all;
 
   return { transactions: filtered.sort((a, b) => b.date.localeCompare(a.date)), months };
