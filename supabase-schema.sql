@@ -41,3 +41,24 @@ create policy "Users can manage own expenses"
 -- 4. Indexes for fast queries
 create index on public.income  (user_id, date desc);
 create index on public.expenses (user_id, date desc);
+
+-- ============================================
+-- V2: Budget limits per category
+-- ============================================
+create table public.budgets (
+  id         uuid primary key default gen_random_uuid(),
+  user_id    uuid not null references auth.users(id) on delete cascade,
+  category   text not null,
+  amount     numeric(12, 2) not null check (amount > 0),
+  created_at timestamptz default now(),
+  unique(user_id, category)
+);
+
+alter table public.budgets enable row level security;
+
+create policy "Users can manage own budgets"
+  on public.budgets for all
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+create index on public.budgets (user_id);

@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { calcStats, fmt, formatDate, MONTHS, type Transaction } from "@/lib/supabase";
 import { createServerSupabase } from "@/lib/supabase-server";
 import MonthFilter from "@/components/MonthFilter";
+import BudgetAlerts from "@/components/BudgetAlerts";
 
 async function getData(month: string | undefined) {
   const supabase = createServerSupabase();

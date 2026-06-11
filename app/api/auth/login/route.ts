@@ -22,6 +22,10 @@ export async function POST(request: Request) {
   );
 
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) return NextResponse.json({ error: error.message }, { status: 401 });
+
+  if (error) {
+    return NextResponse.json({ error: error.message }, { status: 401 });
+  }
+
   return NextResponse.json({ success: true, user: { email: data.user?.email } });
 }
