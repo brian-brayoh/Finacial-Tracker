@@ -6,7 +6,7 @@ export const createClient = () =>
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
   );
 
-// ── Types ──────────────────────────────────────────────
+// ─── Types ───────────────────────────────────────────────────────────────────
 
 export type Income = {
   id: string;
@@ -62,22 +62,17 @@ export type Recurring = {
   created_at: string;
 };
 
-// ── Constants ──────────────────────────────────────────
+// ─── Constants ───────────────────────────────────────────────────────────────
 
 export const INCOME_SOURCES = ["Salary", "Freelance", "Business", "Investment", "Other"] as const;
 export const EXPENSE_CATEGORIES = ["Rent", "Food", "Transport", "Parents", "Utilities", "Personal"] as const;
 export const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"] as const;
 export const FREQUENCIES = ["weekly", "monthly", "yearly"] as const;
 
-// ── Helpers ────────────────────────────────────────────
+// ─── Helpers ─────────────────────────────────────────────────────────────────
 
 export function fmt(amount: number) {
   return "KES " + amount.toLocaleString("en-KE");
-}
-
-export function formatDate(dateStr: string) {
-  const [y, m, d] = dateStr.split("-");
-  return `${MONTHS[parseInt(m) - 1]} ${parseInt(d)}, ${y}`;
 }
 
 export function calcStats(transactions: Transaction[]) {
@@ -86,6 +81,11 @@ export function calcStats(transactions: Transaction[]) {
   const savings = income - expense;
   const rate = income > 0 ? Math.round((savings / income) * 100) : 0;
   return { income, expense, savings, rate };
+}
+
+export function formatDate(dateStr: string) {
+  const [y, m, d] = dateStr.split("-");
+  return `${MONTHS[parseInt(m) - 1]} ${parseInt(d)}, ${y}`;
 }
 
 export function calcBudgetStatuses(
